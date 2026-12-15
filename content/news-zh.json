@@ -1,28 +1,4 @@
 {
-  "corsair-collab-exclusive-rewards": {
-    "source": "40230bd746fbcce2",
-    "title": "ARC Raiders x CORSAIR：官方装备系列与游戏内独占奖励",
-    "blocks": [
-      null,
-      "<h2>绝不搞砸撤离</h2>",
-      "<p>你遇到过这种情况吗？包里装满搜刮来的物资。电梯门打开。你眼看就要安全脱身。</p>",
-      "<p>然后一个长着太多条腿的东西翻过山脊。你准备翻滚闪避，拇指离开了摇杆，突然……一切都完了。</p>",
-      "<p>等你回过神来，已经在斯佩兰扎醒来，少了一套装备，只剩下“本可以怎样”的遗憾。</p>",
-      "<p>奇袭的第一条法则：<em>永远别让手指离开操控设备。</em></p>",
-      "<p>ARC Raiders 与 CORSAIR、SCUF Gaming 和 Elgato 联手推出了一套专为上层打造的正版装备系列。每件装备都采用奇袭者风格设计，每次购买都能解锁专属游戏内奖励。</p>",
-      null,
-      "<h2>系列包含什么</h2>",
-      "<p>适用于 PlayStation、Xbox 和 PC 的手柄。键盘、鼠标、耳机、两块鼠标垫，以及一个 Stream Deck。全部采用 ARC Raiders 灵感设计。详情如下：</p>",
-      "<ul><li><strong>SCUF Gaming</strong> – Omega（PS5 和 PC）、Valor Pro Wireless（Xbox 和 PC）、Valor Pro 面板套件，以及 Nemesis Pro 8K（PC）。可自定义的游戏手柄，配备背部拨片，让拇指始终不离开摇杆，扳机在你扣动的瞬间即刻触发。</li><li><strong>CORSAIR</strong> – CLIPPER PRO MINI 60 键盘、SABRE v2 PRO Wireless MG 鼠标、HS80 RGB WIRELESS 耳机，以及 Large 和 2XL 两种尺寸的 MM 布面鼠标垫。2XL 款是一张地图。它指向哪里……嗯，这正是你需要其余装备的原因。</li><li><strong>Elgato</strong> – Stream Deck MK.2 和配套面板，适合直播、多任务处理以及在奇袭期间掌控整套设备的奇袭者。</li></ul>",
-      "<p>数量有限。废品仔不包含在内，但他表示赞同。</p>",
-      null,
-      "<h2>如何获取游戏内奖励</h2>",
-      "<p>从 10 月 29 日起，在 corsair.com 官方系列中购买的每一件合格产品，都会附带一个独特的一次性代码，用于解锁专属游戏内物品。代码可在 PlayStation、Xbox 或 PC 上通过 Embark ID 门户兑换：<a href=\"https://id.embark.games/id/arc-raiders/giveaway\" target=\"_blank\" rel=\"noopener\">https://id.embark.games/id/arc-raiders/giveaway</a>。</p>",
-      "<p>预购于 10 月 29 日开启，恰逢 ARC Raiders 一周年纪念，具体发货日期会有所不同。霜痕小径现已上线，锈带有了新边疆，而现在你也有了对应的装备。</p>",
-      "<p>如需查看完整详情、产品供应情况和兑换代码，请访问 <a href=\"https://corsair.com/arc-raiders\" target=\"_blank\" rel=\"noopener\">corsair.com/arc-raiders</a>。</p>",
-      "<p><br></p>"
-    ]
-  },
   "one-year-anniversary": {
     "source": "777735c8f088af0c",
     "title": "ARC Raiders 一周年纪念：感谢有你！",
@@ -328,6 +304,30 @@
       "<p>重启游戏客户端下载2.9更新，投入摇曳火光行动，领取你的装备。</p>",
       "<p>上层见！</p>",
       "<p>ARC Raiders团队</p>"
+    ]
+  },
+  "store-update-2-10-0": {
+    "source": "e8138c770ec7ad5a",
+    "title": "商店更新 2.10.0",
+    "blocks": [
+      null,
+      "<p>奇袭者们！</p>",
+      "<p>更新 2.10.0 现已上线，带来残迹模板套装、若干修复与改动，以及多项匹配改进。</p>",
+      "<p>为欧盟主机玩家新增了一个匹配选项：仅主机跨平台游玩。我们想先对其进行评估，再扩展到其他地区。如果一切按预期运行且结果令人满意，我们会告知后续计划。<br><br>我们已在大洋洲地区开始测试地图轮换改进，部分地图将在一天中的特定时段锁定，以提升匹配质量。测试将持续一周，之后我们会进行审查再决定下一步。</p>",
+      "<p>请务必重启游戏以下载更新！</p>",
+      null,
+      "<h2>改动与 Bug 修复</h2>",
+      "<h2>ARC</h2>",
+      "<ul><li>修复了一个问题，该问题可能导致沿帝王压实机正面抓钩移动的奇袭者被其移动墙造成致命伤害。</li></ul>",
+      "<h2>地图</h2>",
+      "<ul><li>修复了一个问题，该问题可能导致蓝门老城区教堂的密室在四个按钮全部按下后仍无法打开。</li></ul>",
+      "<h2>移动</h2>",
+      "<ul><li>重落地时的恢复翻滚现在可让你在落地瞬间控制翻滚方向。</li></ul>",
+      "<h2>社交</h2>",
+      "<ul><li>你不再能移除小队中其他玩家放置的地图标记，现在可以对其进行投票。</li></ul>",
+      "<h2>UI</h2>",
+      "<ul><li>回合进行中，当前地图的任务现在会优先显示，其他地图的任务移至底部并折叠。</li></ul>",
+      "<p><br>上层见，<br>ARC Raiders 团队</p>"
     ]
   }
 }
