@@ -33,6 +33,7 @@ vendor/arcraiders-data   上游游戏数据（git 子模块，停在 1.42；ARC�
 |---|---|---|---|
 | 地图条件 | arcraiders.com 地图条件页 | 每小时 | 直接提交到 `main` |
 | 官方公告与中文翻译 | arcraiders.com 公告页 | 每天 | 直接提交到 `main` |
+| 官方图库 | ARC Raiders 官网、Embark 媒体资料包、Steam、Nexon 图库与新闻稿 | 每小时 | 直接提交到 `main` |
 | 互动地图标记 | MetaForge | 每周一 | 开 "Sync map markers" PR |
 | 物品、任务、工坊、计划、技能树 | arctracker.io API、Raider Tools | 每天 | 开 "Sync game data" PR |
 
@@ -51,10 +52,19 @@ node scripts/fetch-skill-tree.mjs        # 技能树
 node scripts/build-data.mjs              # 游戏数据，先 git submodule update --init
 TRANSLATE_API_KEY=… npm run news         # 公告，先 npm install
 python3 scripts/fetch-store-skin.py      # 首页外观（只手动更新），先 pip install onnxruntime numpy pillow；--image 换成指定图片
-node scripts/fetch-gallery.mjs           # 图库（只手动更新），先 npm install；新图片加到脚本里的列表
+node scripts/sync-gallery.mjs            # 检查新图，先 npm install 并启动 Ollama
+node scripts/fetch-gallery.mjs           # 根据已选条目重建图库，无需模型
 node scripts/fetch-map-conditions.mjs    # 地图条件
 node scripts/fetch-map-markers.mjs       # 互动地图标记
 ```
+
+### 图库选图与去重
+
+[Gallery sync](.github/workflows/gallery-sync.yml) 每小时检查官网公告与首页、Embark 媒体资料包、Steam 官方公告、Nexon 主视觉、壁纸和新闻稿。GitHub Actions 手动运行时默认只预览，只有在 `main` 勾选 `publish` 才会提交。定时任务自动提交，托管平台随后更新网站。某个来源访问失败时，其余来源继续检查。
+
+脚本先核对网址、文件哈希与现有图片的构图，过滤改尺寸、轻度裁切、重新压缩和加页脚的重复图。同批次保留分辨率较高的版本。仅在有候选图时，任务才在 GitHub 运行器上启动 Ollama，由 Qwen3-VL 筛选并生成中英文标题，无需付费 API。本地运行前执行 `ollama pull qwen3-vl:4b-instruct`。选图侧重有明确构图的场景、人物、机械、静物和主视觉，排除普通游戏截图、界面、促销卡片、信息图和判断不确定的图片。
+
+原有手选条目在 `scripts/fetch-gallery.mjs` 中。新图和检查记录保存在 `content/gallery-sync.json`，不会随网站发布。修改自动添加的标题或分类时，编辑 `entries` 并重新运行 `node scripts/fetch-gallery.mjs`。要重审被跳过的图片，从 `ignored` 移除原图网址。首页会复用原图网址，脚本每次都会核对 `home` 中的文件哈希。
 
 ## 部署
 
@@ -63,7 +73,7 @@ node scripts/fetch-map-markers.mjs       # 互动地图标记
 - **Cloudflare Pages**（当前网站）：构建命令 `npm run build`，输出目录 `dist`。
 - **腾讯云 EdgeOne Pages**（中国大陆）：设置相同；自定义域名要先完成 ICP 备案，页脚需显示备案号。
 
-公告和图库图片点开后可查看大图、下载或存到手机相册。官网公告原图不进仓库，由 `/news-full/<文件名>` 从 assets.arcraiders.com 取来再从本站发出（`worker.js`，Cloudflare Pages 通过 `functions/` 自动启用，本地用 `npm run serve`）。没有这个路由的托管平台会直接载入官网原图，下载时在新标签页打开。图库的其他图片按原分辨率放在 `content/gallery-full/`，保留 JPEG，PNG 转为高质量 JPEG。列表使用 `content/gallery-img/` 下的 WebP 预览图。
+公告和图库图片点开后可查看大图、下载或存到手机相册。公告页与早期手选图库条目使用的官网公告原图不进仓库，由 `/news-full/<文件名>` 从 assets.arcraiders.com 取来再从本站发出（`worker.js`，Cloudflare Pages 通过 `functions/` 自动启用，本地用 `npm run serve`）。没有这个路由的托管平台会直接载入官网原图，下载时在新标签页打开。自动收录的新图和其他图库图片按原分辨率放在 `content/gallery-full/`，保留 JPEG，PNG 转为高质量 JPEG。列表使用 `content/gallery-img/` 下的 WebP 预览图。
 
 ## 物品攻略
 

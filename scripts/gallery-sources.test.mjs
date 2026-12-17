@@ -40,7 +40,8 @@ test('PR Times ignores unrelated posts, related releases and duplicate resized i
   const base = 'https://prcdn.freetls.fastly.net/release_image/14847/';
   const item = (id, title) => `<item><title>${title}</title><link>https://prtimes.jp/main/html/rd/p/000000${id}.000014847.html</link></item>`;
   const result = await sources.releases(async (url) => {
-    if (url.includes('companyrdf.php')) return item('123', '『ARC Raiders』') + item('124', 'Another game');
+    if (url.includes('companyrdf.php')) return item('123', '『ARC Raiders』') + item('124', 'Another game') +
+      item('125', '『ARC Raiders(R)』及び『THE FINALS(R)』');
     assert.ok(url.endsWith('123.000014847.html'));
     return `${base}123/art.jpg?w=800 ${base}123/art.jpg?w=100 ${base}124/unrelated.png`;
   });

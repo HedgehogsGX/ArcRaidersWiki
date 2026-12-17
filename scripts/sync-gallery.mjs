@@ -39,7 +39,7 @@ export async function discover(feeds = feedList) {
   return [...fresh.values()];
 }
 
-const promo = /infographic|patch[-_ ]?notes|twitch[-_ ]?drops|roadmap|store[-_ ]?update|leaderboard|media[-_ ]?kit[-_ ]?logo|price[-_ ]?list|community[-_ ]?(?:art|screenshots?)|fan[-_ ]?art|photo[-_ ]?(?:competition|contest)/i;
+const promo = /infographic|twitch[-_ ]?drops|roadmap|store[-_ ]?update|leaderboard|media[-_ ]?kit[-_ ]?logo|price[-_ ]?list|community[-_ ]?(?:art|screenshots?)|fan[-_ ]?art|photo[-_ ]?(?:competition|contest)/i;
 
 // The homepage reuses file names. Check the bytes even for a known URL there.
 // Other feeds publish immutable CMS, Drive or CDN identifiers.
@@ -52,6 +52,7 @@ export async function selectImages(state, candidates, { download = get, judge = 
   const home = { ...state.home };
   const pending = [];
   let failures = 0;
+  let reviewFailures = 0;
   for (const row of candidates) {
     const { url, title } = row;
     const feature = url.startsWith('https://assets.arcraiders.com/static/features/');
@@ -61,18 +62,26 @@ export async function selectImages(state, candidates, { download = get, judge = 
       ignored.add(url);
       continue;
     }
+    // A large press drop can be processed over multiple runs. Leave unprocessed
+    // links out of state so the next check picks up where this one stopped.
+    if (pending.length >= 20) break;
     try {
       const file = await download(url);
       const sha256 = hash(file);
       if (feature && home[url] === sha256) continue;
-      const remember = () => feature ? home[url] = sha256 : ignored.add(url);
+      const remember = () => {
+        if (feature) home[url] = sha256;
+        else ignored.add(url);
+      };
       const info = await sharp(file, { limitInputPixels: 50000000 }).metadata();
       if (!['jpeg', 'png', 'webp'].includes(info.format) || info.pages > 1 || hashes.has(sha256) ||
           Math.max(info.width, info.height) < 1600 || Math.min(info.width, info.height) < 600) {
         remember();
         continue;
       }
-      pending.push({ ...row, file, sha256, remember, pixels: info.width * info.height });
+      const jpeg = await sharp(file).rotate().resize(896, 896, { fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 88 }).toBuffer();
+      pending.push({ ...row, file, jpeg, print: await fingerprint(jpeg), sha256, feature, remember, pixels: info.width * info.height });
     } catch (err) {
       failures++;
       console.warn(`::warning::Gallery image unavailable: ${url} (${err.message})`);
@@ -86,15 +95,20 @@ export async function selectImages(state, candidates, { download = get, judge = 
     for (const p of gallery.values()) prints.push(await fingerprint(path.join(ROOT, p.thumb)));
   }
   for (const row of pending.sort((a, b) => b.pixels - a.pixels)) {
-    const { file, sha256, url, source, date, title, remember } = row;
-    const jpeg = await sharp(file).rotate().resize(896, 896, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
-    const print = await fingerprint(jpeg);
+    const { file, jpeg, print, sha256, url, source, date, title, remember } = row;
     if (hashes.has(sha256) || prints.some((prior) => isDuplicate(prior, print))) {
       console.log('Already pictured:', url);
       remember();
       continue;
     }
-    const result = await judge(jpeg, title);
+    let result;
+    try {
+      result = await judge(jpeg, title);
+    } catch (err) {
+      reviewFailures++;
+      console.warn(`::warning::Cannot review ${url}. Will retry. ${err.message.slice(0, 200)}`);
+      continue;
+    }
     if (!result) {
       console.log('Excluded by visual review:', url);
       remember();
@@ -103,13 +117,14 @@ export async function selectImages(state, candidates, { download = get, judge = 
     const id = 'art-' + sha256.slice(0, 20);
     if (gallery.has(id)) throw new Error('Gallery id collision: ' + id);
     accepted.push({ id, from: url, source, date, sha256, ...result });
-    if (url.startsWith('https://assets.arcraiders.com/static/features/')) remember();
+    if (row.feature) remember();
     originals.set(id, file);
     hashes.add(sha256);
     prints.push(print);
     console.log('Selected:', result.en, result.zh, source);
   }
-  if (failures && !pending.length && !accepted.length) console.warn(`${failures} image(s) will be retried`);
+  if (failures) console.warn(`${failures} image(s) will be retried`);
+  if (reviewFailures && !accepted.length) throw new Error('Visual review failed, no new artwork published');
   return { state: { entries: [...accepted, ...state.entries], home, ignored: [...ignored].sort() }, originals };
 }
 

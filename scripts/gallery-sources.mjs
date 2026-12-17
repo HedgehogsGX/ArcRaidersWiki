@@ -90,7 +90,8 @@ async function releases(getText) {
   for (const item of items) {
     const title = item.match(/<title>([^<]+)<\/title>/)?.[1];
     const link = item.match(/<link>(https:\/\/prtimes\.jp\/main\/html\/rd\/p\/(\d{9})\.000014847\.html)<\/link>/);
-    if (!link || !/\bARC Raiders\b/i.test(title)) continue;
+    // Mixed-game announcements also contain artwork for other games.
+    if (!link || !/\bARC Raiders\b/i.test(title) || /THE FINALS|』(?:及び|と|、)『/i.test(title)) continue;
     const date = item.match(/<date>(\d{4}-\d\d-\d\d)<\/date>/)?.[1] || null;
     posts.push({ source: link[1], id: Number(link[2]), date, title });
   }

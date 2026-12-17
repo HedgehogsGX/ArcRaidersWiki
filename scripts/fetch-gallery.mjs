@@ -7,11 +7,11 @@
 //
 // There are two ways to serve originals:
 //
-// - Images in arcraiders.com news posts. Their originals stay on
+// - Manually selected images in arcraiders.com news posts. Their originals stay on
 //   assets.arcraiders.com/media/, and the site serves them through /news-full/
 //   (worker.js) for viewing and download, as it does for news images.
-// - Art from Embark's media kit, the home page, Nexon, Steam, Xbox Wire and
-//   PlayStation Blog is copied into content/gallery-full/ as full-size JPEG.
+// - All new automatic entries and other manually selected art are copied
+//   into content/gallery-full/ as full-size JPEG.
 //   Each entry pairs a direct image URL (from) with its public page (source).
 //
 // The list below is picked by hand. content/gallery-sync.json stores subsequent
@@ -25,6 +25,7 @@
 // and preview, so a re-run only downloads new entries; files nothing lists any
 // more are removed.
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -319,6 +320,12 @@ export async function buildGallery(automatic, originals = new Map()) {
     return { ...a, id: n > 1 ? `${base}-${n}` : base };
   });
 
+  if (originals.size) {
+    const ids = new Set(entries.map((a) => a.id));
+    for (const id of before.keys()) {
+      if (!ids.has(id)) throw new Error('Automatic sync would remove a picture: ' + id);
+    }
+  }
   const pictures = [];
   let fetched = 0;
   for (const a of entries) {
@@ -329,11 +336,13 @@ export async function buildGallery(automatic, originals = new Map()) {
     const have = w && fs.existsSync(path.join(ROOT, thumb)) && (a.media || fs.existsSync(path.join(ROOT, full)));
     if (!have) {
       const input = originals.get(a.id) ?? await get(a.media ? full : a.from);
+      if (a.sha256 && createHash('sha256').update(input).digest('hex') !== a.sha256)
+        throw new Error('Original no longer matches the reviewed image: ' + a.id);
       let file = input;
       if (!a.media) {
         // Keep JPEGs as they are and convert PNGs without changing resolution.
         const meta = await sharp(input).metadata();
-        if (meta.format !== 'jpeg' || input.length > 24 * 1024 * 1024)
+        if (meta.format !== 'jpeg' || meta.orientation > 1 || input.length > 24 * 1024 * 1024)
           file = await sharp(input).rotate().flatten({ background: '#130918' }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
         if (file.length > 24 * 1024 * 1024) throw new Error('Image too large for deployment: ' + a.id);
         fs.writeFileSync(path.join(ROOT, full), file);
@@ -373,12 +382,14 @@ export async function buildGallery(automatic, originals = new Map()) {
   // gallery update must never prune unrelated files or existing selections.
   const keep = new Set(pictures.flatMap((p) => [p.thumb, p.full]).map((p) => path.join(ROOT, p)));
   let removed = 0;
-  if (!originals.size) for (const old of before.values())
-    for (const name of [old.thumb, old.full])
+  if (!originals.size) {
+    for (const old of before.values()) for (const name of [old.thumb, old.full]) {
       if (/^content\/gallery-(?:img|full)\/[\w-]+\.(?:webp|jpg)$/.test(name) && !keep.has(path.join(ROOT, name))) {
         fs.rmSync(path.join(ROOT, name), { force: true });
         removed += 1;
       }
+    }
+  }
 
   fs.writeFileSync(
     OUT,
