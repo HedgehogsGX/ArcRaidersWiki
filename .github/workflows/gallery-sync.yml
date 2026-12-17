@@ -1,0 +1,80 @@
+name: Gallery sync
+
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Commit new gallery artwork to main
+        type: boolean
+        default: false
+      check_vision:
+        description: Also verify DeepSeek on a known landscape and store banner (metered)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/gallery-sync.yml'
+      - 'scripts/gallery*.mjs'
+      - 'scripts/sync-gallery.mjs'
+      - 'scripts/fetch-gallery.mjs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gallery-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/gallery*.test.mjs
+
+      - name: Verify the gallery rebuild without using the paid API
+        if: github.ref != 'refs/heads/main'
+        run: |
+          node scripts/fetch-gallery.mjs
+          git diff --exit-code -- content/gallery.js
+
+      - name: Check official sources and review new images
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/sync-gallery.mjs
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          CHECK_VISION: ${{ inputs.check_vision }}
+
+      - name: Build the site if the gallery changed
+        run: |
+          if ! git diff --quiet -- content/gallery.js; then
+            npm run build
+          fi
+          git diff --stat -- content/gallery.js content/gallery-sync.json
+
+      - name: Publish gallery changes
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add content/gallery-sync.json content/gallery.js content/gallery-img content/gallery-full
+          if git diff --cached --quiet; then
+            echo "Gallery unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sync official ARC Raiders gallery artwork"
+          gh auth setup-git
+          git pull --rebase origin main
+          git push origin HEAD:main

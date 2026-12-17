@@ -2,18 +2,20 @@
 // Builds the Gallery: official ARC Raiders artwork, viewable and downloadable at
 // full size, including 4K and 8K images.
 //
-//   node scripts/fetch-gallery.mjs        needs sharp (npm install)
+//   node scripts/fetch-gallery.mjs        rebuild curated and automatic entries
+//   node scripts/sync-gallery.mjs         check official feeds for new artwork
 //
 // There are two ways to serve originals:
 //
-// - Images in arcraiders.com news posts. Their originals stay on
+// - Manually selected images in arcraiders.com news posts. Their originals stay on
 //   assets.arcraiders.com/media/, and the site serves them through /news-full/
 //   (worker.js) for viewing and download, as it does for news images.
-// - Art from Embark's media kit, the home page, Nexon, Steam, Xbox Wire and
-//   PlayStation Blog is copied into content/gallery-full/ as full-size JPEG.
+// - All new automatic entries and other manually selected art are copied
+//   into content/gallery-full/ as full-size JPEG.
 //   Each entry pairs a direct image URL (from) with its public page (source).
 //
-// The list below is picked by hand: key art, characters, places, machines and
+// The list below is picked by hand. content/gallery-sync.json stores subsequent
+// selections from the same categories: key art, characters, places, machines and
 // still lifes, leaving out infographics, charts, UI screenshots, store and promo
 // cards with large text, and repeats (the earliest post of an image is kept).
 // To add a post's new art, add an entry with the image's file name from the post.
@@ -23,12 +25,14 @@
 // and preview, so a re-run only downloads new entries; files nothing lists any
 // more are removed.
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const SYNC = path.join(ROOT, 'content/gallery-sync.json');
 const OUT = path.join(ROOT, 'content/gallery.js');
 const IMG_DIR = path.join(ROOT, 'content/gallery-img');
 const FULL_DIR = path.join(ROOT, 'content/gallery-full');
@@ -267,14 +271,23 @@ const slug = (s) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-async function get(url, tries = 3) {
+export const curatedUrls = ART.map((a) => a.media ? MEDIA + encodeURIComponent(a.media) : a.from);
+
+export async function get(url, tries = 3) {
   for (let i = 1; ; i++) {
     try {
-      const res = await fetch(url, { headers: { 'user-agent': 'ArcRaidersWiki gallery (+https://github.com/HedgehogsGX/ArcRaidersWiki)' } });
+      const res = await fetch(url, { signal: AbortSignal.timeout(60000), headers: { 'user-agent': 'ArcRaidersWiki gallery (+https://github.com/HedgehogsGX/ArcRaidersWiki)' } });
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       const type = res.headers.get('content-type') || '';
       if (!/^image\/|octet-stream/.test(type)) throw new Error(`not an image (${type}) ${url}`);
-      return Buffer.from(await res.arrayBuffer());
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of res.body) {
+        size += chunk.length;
+        if (size > 64 * 1024 * 1024) throw new Error('Image exceeds 64 MiB');
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks);
     } catch (err) {
       if (i >= tries) throw err;
       await new Promise((r) => setTimeout(r, 1500 * i));
@@ -282,7 +295,7 @@ async function get(url, tries = 3) {
   }
 }
 
-function previous() {
+export function previous() {
   if (!fs.existsSync(OUT)) return new Map();
   const context = { window: {} };
   vm.runInNewContext(fs.readFileSync(OUT, 'utf8'), context);
@@ -291,7 +304,7 @@ function previous() {
 
 // ---- main ------------------------------------------------------------------------------
 
-async function main() {
+export async function buildGallery(automatic, originals = new Map()) {
   const { default: sharp } = await import('sharp');
   fs.mkdirSync(IMG_DIR, { recursive: true });
   fs.mkdirSync(FULL_DIR, { recursive: true });
@@ -299,13 +312,20 @@ async function main() {
 
   // Ids: the given one, else the English title; repeats get -2, -3.
   const used = new Map();
-  const entries = ART.map((a) => {
+  const entries = [...ART, ...automatic].map((a) => {
     const base = a.id || slug(a.en);
     const n = (used.get(base) || 0) + 1;
+    if (n > 1 && a.id) throw new Error('Duplicate gallery id: ' + base);
     used.set(base, n);
     return { ...a, id: n > 1 ? `${base}-${n}` : base };
   });
 
+  if (originals.size) {
+    const ids = new Set(entries.map((a) => a.id));
+    for (const id of before.keys()) {
+      if (!ids.has(id)) throw new Error('Automatic sync would remove a picture: ' + id);
+    }
+  }
   const pictures = [];
   let fetched = 0;
   for (const a of entries) {
@@ -315,12 +335,16 @@ async function main() {
     let { w, h, bytes } = old && old.full === full ? old : {};
     const have = w && fs.existsSync(path.join(ROOT, thumb)) && (a.media || fs.existsSync(path.join(ROOT, full)));
     if (!have) {
-      const input = await get(a.media ? full : a.from);
+      const input = originals.get(a.id) ?? await get(a.media ? full : a.from);
+      if (a.sha256 && createHash('sha256').update(input).digest('hex') !== a.sha256)
+        throw new Error('Original no longer matches the reviewed image: ' + a.id);
       let file = input;
       if (!a.media) {
         // Keep JPEGs as they are and convert PNGs without changing resolution.
         const meta = await sharp(input).metadata();
-        if (meta.format !== 'jpeg') file = await sharp(input).flatten({ background: '#130918' }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+        if (meta.format !== 'jpeg' || meta.orientation > 1 || input.length > 24 * 1024 * 1024)
+          file = await sharp(input).rotate().flatten({ background: '#130918' }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+        if (file.length > 24 * 1024 * 1024) throw new Error('Image too large for deployment: ' + a.id);
         fs.writeFileSync(path.join(ROOT, full), file);
       }
       const meta = await sharp(file).metadata();
@@ -345,19 +369,27 @@ async function main() {
     });
   }
 
-  // Posts' pictures newest first, after the ones without a post (key art first).
+  // New finds first, preserving the original order of the curated collection.
+  const latest = new Set(automatic.map((a) => a.id));
   const order = new Map(pictures.map((p, i) => [p.id, i]));
-  pictures.sort((a, b) => Boolean(a.date) - Boolean(b.date) || (b.date || '').localeCompare(a.date || '') || order.get(a.id) - order.get(b.id));
+  pictures.sort((a, b) => {
+    if (latest.has(a.id) || latest.has(b.id))
+      return Number(latest.has(b.id)) - Number(latest.has(a.id)) || order.get(a.id) - order.get(b.id);
+    return Boolean(a.date) - Boolean(b.date) || (b.date || '').localeCompare(a.date || '') || order.get(a.id) - order.get(b.id);
+  });
 
-  // Drop files nothing lists any more.
+  // Only remove obsolete files owned by a previous build. An unattended
+  // gallery update must never prune unrelated files or existing selections.
   const keep = new Set(pictures.flatMap((p) => [p.thumb, p.full]).map((p) => path.join(ROOT, p)));
   let removed = 0;
-  for (const dir of [IMG_DIR, FULL_DIR])
-    for (const name of fs.readdirSync(dir))
-      if (!keep.has(path.join(dir, name))) {
-        fs.rmSync(path.join(dir, name));
+  if (!originals.size) {
+    for (const old of before.values()) for (const name of [old.thumb, old.full]) {
+      if (/^content\/gallery-(?:img|full)\/[\w-]+\.(?:webp|jpg)$/.test(name) && !keep.has(path.join(ROOT, name))) {
+        fs.rmSync(path.join(ROOT, name), { force: true });
         removed += 1;
       }
+    }
+  }
 
   fs.writeFileSync(
     OUT,
@@ -367,7 +399,6 @@ async function main() {
   console.log(`Gallery: ${pictures.length} pictures (${fourK} at 4K or higher), ${fetched} downloaded${removed ? `, ${removed} old files removed` : ''}.`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await buildGallery(JSON.parse(fs.readFileSync(SYNC, 'utf8')).entries);
+}
