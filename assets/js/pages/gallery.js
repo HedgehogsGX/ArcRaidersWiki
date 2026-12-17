@@ -11,14 +11,17 @@
   let tag = TAGS.includes(param) ? param : 'all';
   let shown = [];
 
-  // Where a picture was posted: the post's date, or the media kit / home page.
-  const origin = (p) => (p.date ? ARC.date(p.date) : t(p.source.includes('embark-studios') ? 'gallery.from.kit' : 'gallery.from.site'));
+  function origin(p) {
+    if (p.date) return ARC.date(p.date);
+    if (p.source.startsWith('https://arcraiders.nexon.com/')) return 'Nexon';
+    return t(p.source.includes('embark-studios') ? 'gallery.from.kit' : 'gallery.from.site');
+  }
 
   function card(p, i) {
     return html`<li class="gallery__item">
       <button class="gallery__pic" type="button" data-pic="${i}" aria-label="${t('gallery.open', { title: L(p.title) })}">
         <img src="${asset(p.thumb)}" alt="" loading="lazy" decoding="async">
-        ${fourK(p) ? html`<span class="gallery__badge">4K</span>` : ''}
+        ${fourK(p) ? html`<span class="gallery__badge">${Math.max(p.w, p.h) >= 7680 ? '8K' : '4K'}</span>` : ''}
       </button>
       <span class="gallery__title">${L(p.title)}</span>
       <span class="gallery__meta"><a href="${p.source}" target="_blank" rel="noopener">${origin(p)}</a>
