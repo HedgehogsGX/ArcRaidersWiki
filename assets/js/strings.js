@@ -186,10 +186,10 @@ window.ARC_STRINGS = {
   'page.gallery': { zh: '图库', en: 'Gallery' },
   'desc.gallery': { zh: '官方美术图，可下载 4K 原图', en: 'Official artwork, with 4K downloads' },
   'gallery.lede': {
-    zh: 'Embark Studios 官方发布的 ARC Raiders 美术图：主视觉、奇袭者、商人、地点和 ARC，大多是 4K。点开图片查看原图，可下载或存到相册。',
-    en: 'Official ARC Raiders artwork from Embark Studios: key art, Raiders, traders, places and ARC, most of it in 4K. Open a picture to see it full size and download the original.',
+    zh: '浏览 ARC Raiders 官方主视觉、场景概念图和角色特写。点开图片可查看大图、下载或存到相册。',
+    en: 'Explore official ARC Raiders key art, landscapes, concept art and character portraits. Open any picture to view or download it at full size.',
   },
-  'gallery.count': { zh: '共 {n} 张，其中 {k} 张为 4K', en: '{n} pictures, {k} in 4K' },
+  'gallery.count': { zh: '共 {n} 张，其中 {k} 张为 4K 及以上', en: '{n} pictures, {k} in 4K or higher' },
   'gallery.viewer': { zh: '图库图片', en: 'Gallery picture' },
   'gallery.open': { zh: '查看原图：{title}', en: 'View full size: {title}' },
   'gallery.tag.key': { zh: '主视觉', en: 'Key art' },
@@ -201,8 +201,8 @@ window.ARC_STRINGS = {
   'gallery.from.kit': { zh: 'Embark 媒体资料包', en: 'Embark media kit' },
   'gallery.from.site': { zh: 'ARC Raiders 官网', en: 'arcraiders.com' },
   'gallery.credit': {
-    zh: '图片版权归 Embark Studios AB 所有，取自 ARC Raiders 官网公告与 Embark 媒体资料包，每张都链接到出处。',
-    en: 'Artwork © Embark Studios AB, from arcraiders.com posts and Embark’s media kit; each picture links to where it was posted.',
+    zh: '图片版权归 Embark Studios AB 所有，来自 ARC Raiders 官网、Embark 媒体资料包、Nexon、Steam、Xbox Wire 和 PlayStation Blog。点击图片下方的日期或来源可查看出处。',
+    en: 'Artwork © Embark Studios AB. Sources include arcraiders.com, the Embark media kit, Nexon, Steam, Xbox Wire and PlayStation Blog. Select the date or source below a picture to see where it was published.',
   },
 
   // Items

@@ -63,7 +63,7 @@ node scripts/fetch-map-markers.mjs       # 互动地图标记
 - **Cloudflare Pages**（当前网站）：构建命令 `npm run build`，输出目录 `dist`。
 - **腾讯云 EdgeOne Pages**（中国大陆）：设置相同；自定义域名要先完成 ICP 备案，页脚需显示备案号。
 
-公告图片和图库图片点开后显示官网原图（最大 3840 像素），可下载，手机上可存到相册。原图不进仓库，由 `/news-full/<文件名>` 从 assets.arcraiders.com 取来再从本站发出（`worker.js`，Cloudflare Pages 通过 `functions/` 自动启用；`npm run serve` 本地也有）。没有这个路由的托管平台上，原图直接从官网载入，"下载原图"改为在新标签页打开官网原图。图库里不在这个图床上的几张（Embark 媒体资料包的主视觉、官网首页的 4K 图）放在 `content/gallery-full/`，由本站直接发出。
+公告和图库图片点开后可查看大图、下载或存到手机相册。官网公告原图不进仓库，由 `/news-full/<文件名>` 从 assets.arcraiders.com 取来再从本站发出（`worker.js`，Cloudflare Pages 通过 `functions/` 自动启用，本地用 `npm run serve`）。没有这个路由的托管平台会直接载入官网原图，下载时在新标签页打开。图库的其他图片按原分辨率放在 `content/gallery-full/`，保留 JPEG，PNG 转为高质量 JPEG。列表使用 `content/gallery-img/` 下的 WebP 预览图。
 
 ## 物品攻略
 
@@ -84,7 +84,7 @@ node scripts/fetch-map-markers.mjs       # 互动地图标记
 - **游戏数据**：[arctracker.io](https://arctracker.io) 与 [RaidTheory/arcraiders-data](https://github.com/RaidTheory/arcraiders-data)（MIT）。2.0 的技能树取自 [baschny/arcraiders-raider-tools](https://github.com/baschny/arcraiders-raider-tools) 从游戏数据生成的文件，左右顺序对照 arctracker.io 的技能树页。2.0 新增的 ARC 和地图在两者更新前取自官方公告（`scripts/additions.mjs`）；上游没有的彭多拉山口地图图块取自 arctracker.io，与其他地图同一格式（`npm run images`）
 - **互动地图标记**：[MetaForge](https://metaforge.app/arc-raiders) 社区。按其 API 条款注明来源并链接，互动地图页和页脚的链接请保留；网站如要盈利，需先联系 MetaForge。
 - **官方公告、地图条件与商店横幅**：[arcraiders.com](https://arcraiders.com)
-- **图库**：arcraiders.com 公告与首页的美术图，以及 [Embark 媒体资料包](https://www.embark-studios.com/press)，版权归 Embark Studios AB
+- **图库**：[ARC Raiders 官网](https://arcraiders.com)、[Embark 媒体资料包](https://www.embark-studios.com/press)、[Nexon 图库](https://arcraiders.nexon.com/ja-JP/media?category=keyart)与新闻稿、[Steam 公告](https://store.steampowered.com/news/app/1808500)、Xbox Wire 和 PlayStation Blog。每张图片均附出处，版权归 Embark Studios AB
 - **物品攻略**：综合 [arcraiders.wiki](https://arcraiders.wiki) 社区 wiki 与 Dexerto、KeenGamer、Nerdschalk、Destructoid 等攻略站点的玩家经验改写，每条攻略下列出参考网页
 - **中文译名**：ARC Raiders 简中客户端
 - **公告翻译**：[DeepSeek](https://www.deepseek.com)

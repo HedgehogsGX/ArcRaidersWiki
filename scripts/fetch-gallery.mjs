@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Builds the Gallery: official ARC Raiders artwork, viewable and downloadable at
-// full size (most of it 3840×2160).
+// full size, including 4K and 8K images.
 //
 //   node scripts/fetch-gallery.mjs        needs sharp (npm install)
 //
-// The pictures come from two places:
+// There are two ways to serve originals:
 //
 // - Images in arcraiders.com news posts. Their originals stay on
 //   assets.arcraiders.com/media/, and the site serves them through /news-full/
 //   (worker.js) for viewing and download, as it does for news images.
-// - Art that isn't on that host: Embark's media kit (the Press page's Google
-//   Drive folder) and the 4K feature art on arcraiders.com's home page. These are
-//   copied into content/gallery-full/, the media kit's PNGs as high-quality JPEG.
+// - Art from Embark's media kit, the home page, Nexon, Steam, Xbox Wire and
+//   PlayStation Blog is copied into content/gallery-full/ as full-size JPEG.
+//   Each entry pairs a direct image URL (from) with its public page (source).
 //
 // The list below is picked by hand: key art, characters, places, machines and
 // still lifes, leaving out infographics, charts, UI screenshots, store and promo
@@ -36,11 +36,30 @@ const MEDIA = 'https://assets.arcraiders.com/media/';
 const NEWS = 'https://arcraiders.com/news/';
 const KIT = 'https://www.embark-studios.com/press';
 const HOME = 'https://arcraiders.com';
+const NEXON = 'https://arcraiders.nexon.com/ja-JP/';
+const XBOX_LAUNCH = 'https://news.xbox.com/en-us/2025/10/30/arc-raiders-preview/';
+const XBOX_TURBINE = 'https://news.xbox.com/en-us/2026/05/01/arc-raiders-arc-turbine-guide/';
 const drive = (id) => `https://drive.usercontent.google.com/download?id=${id}&export=download`;
 const PREVIEW = 720; // preview width in px
 
+const nexon = (category, file, tag, en, zh) => ({
+  from: `https://sht-vod.dn.nexoncdn.co.kr/shpd-comm/Media/AR/${file}`,
+  source: `${NEXON}media?category=${category}`,
+  tag, en, zh,
+});
+const release = (id, date, file, tag, en, zh) => ({
+  from: `https://prcdn.freetls.fastly.net/release_image/14847/${id}/${file}`,
+  source: `https://prtimes.jp/main/html/rd/p/${String(id).padStart(9, '0')}.000014847.html`,
+  date, tag, en, zh,
+});
+const steam = (id, date, file, tag, en, zh) => ({
+  from: `https://clan.akamai.steamstatic.com/images/41624047/${file}`,
+  source: `https://store.steampowered.com/news/app/1808500/view/${id}`,
+  date, tag, en, zh,
+});
+
 // tag: key (key art), raiders, traders, places, arc, objects.
-// Pictures without a post (the media kit, the home page) come first; the rest
+// Pictures without a post (media kits, home pages) come first; the rest
 // are sorted newest first by `date`, the date of the post they come from.
 const ART = [
   // Embark media kit (Google Drive, linked as MEDIA KIT on embark-studios.com/press).
@@ -51,6 +70,126 @@ const ART = [
   { id: 'raider-in-the-woods', from: 'https://assets.arcraiders.com/static/features/feature-1.jpg', source: HOME, tag: 'raiders', en: 'Watching from the woods', zh: '林间守望' },
   { id: 'rust-belt', from: 'https://assets.arcraiders.com/static/features/feature-2.jpg', source: HOME, tag: 'places', en: 'The Rust Belt', zh: '锈带' },
   { id: 'raiders-underground', from: 'https://assets.arcraiders.com/static/features/feature-4.jpg', source: HOME, tag: 'raiders', en: 'Raiders underground', zh: '地下的奇袭者' },
+
+  // Nexon key art and environments.
+  nexon('keyart', '64_media_src.jpg', 'key', 'ARC Raiders squad key art', 'ARC Raiders 小队主视觉'),
+  nexon('keyart', '69_media_src.jpg', 'key', 'Forest ambush, day to night', '林间伏击，昼夜交替'),
+  nexon('keyart', '106_media_src.png', 'places', 'The ring at sunset', '落日下的圆环'),
+  nexon('keyart', '99_media_src.png', 'places', 'The excavation site from above', '俯瞰开挖现场'),
+  nexon('keyart', '80_media_src.jpg', 'places', 'Dusk on the ridge', '山脊暮色'),
+  nexon('keyart', '74_media_src.png', 'places', 'Beneath the skylights', '天窗之下'),
+  nexon('keyart', '82_media_src.jpg', 'places', 'The red lake', '红色湖泊'),
+  nexon('keyart', '70_media_src.jpg', 'places', 'The flooded checkpoint', '被淹没的检查站'),
+  nexon('keyart', '71_media_src.jpg', 'places', 'Power lines across the flats', '荒原上的输电线'),
+  nexon('keyart', '125_media_src.png', 'places', 'Light through the gantries', '栈桥间的光'),
+  nexon('keyart', '123_media_src.png', 'raiders', 'At the edge of the ice', '冰原边缘'),
+  nexon('keyart', '126_media_src.png', 'places', 'A bunker in the snow', '雪中地堡'),
+  nexon('keyart', '128_media_src.png', 'places', 'Under the red pipes', '红色管道下'),
+  nexon('keyart', '127_media_src.png', 'places', 'Summit in a whiteout', '风雪中的山顶'),
+  nexon('keyart', '124_media_src.png', 'places', 'The dark corridor', '幽暗走廊'),
+  nexon('keyart', '107_media_src.png', 'places', 'Geodesic domes in the mist', '雾中的球形穹顶'),
+  nexon('keyart', '105_media_src.png', 'raiders', 'Under falling stars', '流星雨下'),
+  nexon('keyart', '104_media_src.png', 'places', 'Moon over the mast', '桅杆上的月光'),
+  nexon('keyart', '103_media_src.png', 'places', 'Satellite dishes at sundown', '夕阳下的卫星天线'),
+  nexon('keyart', '102_media_src.png', 'places', 'The tunnel exit', '隧道出口'),
+  nexon('keyart', '101_media_src.png', 'places', 'The broken rings', '残破的圆环'),
+  nexon('keyart', '100_media_src.png', 'places', 'The sunken hall', '下沉大厅'),
+  nexon('keyart', '98_media_src.png', 'places', 'Watchtower in the hills', '山间瞭望塔'),
+  nexon('keyart', '75_media_src.png', 'places', 'Flooded loading bay', '积水的装卸区'),
+  nexon('keyart', '73_media_src.png', 'places', 'The grand lobby', '中央大厅'),
+  nexon('keyart', '72_media_src.png', 'places', 'Suspended cargo', '悬空的货物'),
+  nexon('keyart', '76_media_src.jpg', 'places', 'Sunlight on the concourse', '阳光洒满大厅'),
+  nexon('keyart', '77_media_src.jpg', 'places', 'Hilltop outpost', '山顶哨所'),
+  nexon('keyart', '78_media_src.jpg', 'places', 'The hillside bunker', '山坡上的地堡'),
+  nexon('keyart', '79_media_src.jpg', 'places', 'Above the spillway', '溢洪道上方'),
+  nexon('keyart', '81_media_src.jpg', 'places', 'Wrecks among the trees', '林中废车'),
+  nexon('keyart', '83_media_src.jpg', 'places', 'The white laboratory', '白色实验室'),
+  nexon('keyart', '84_media_src.jpg', 'places', 'Light through the blinds', '透过百叶窗的光'),
+  nexon('keyart', '85_media_src.jpg', 'places', 'The suit room', '防护服存放室'),
+  nexon('keyart', '87_media_src.jpg', 'places', 'The abandoned control room', '荒废的控制室'),
+  nexon('keyart', '88_media_src.jpg', 'places', 'Swallowed by sand', '黄沙掩城'),
+  nexon('keyart', '89_media_src.jpg', 'places', 'Beyond the concrete pillars', '混凝土立柱外'),
+  nexon('keyart', '68_media_src.jpg', 'places', 'The green corridor', '绿色走廊'),
+  nexon('keyart', '66_media_src.jpg', 'places', 'Abandoned offices', '废弃办公室'),
+
+  // Nexon wallpapers.
+  nexon('wallpaper', '131_media_src.png', 'places', 'Through the orange haze', '橙雾中的树影'),
+  nexon('wallpaper', '57_media_src.png', 'raiders', 'A wall of fire', '烈焰之墙'),
+  nexon('wallpaper', '55_media_src.png', 'raiders', 'Caught between Raiders and ARC', '腹背受敌'),
+  nexon('wallpaper', '54_media_src.png', 'raiders', 'Taking aim at a Leaper', '瞄准跳跃者'),
+  nexon('wallpaper', '53_media_src.png', 'raiders', 'Fighting at dusk', '黄昏交火'),
+  nexon('wallpaper', '52_media_src.png', 'raiders', 'Behind the goggles', '护目镜后'),
+  nexon('wallpaper', '50_media_src.png', 'raiders', 'Three Raiders on the move', '同行的三名奇袭者'),
+  nexon('wallpaper', '49_media_src.png', 'raiders', 'Ready to deploy', '整装待发'),
+  nexon('wallpaper', '45_media_src.png', 'arc', 'Four legs at sunset', '夕阳下的四足机体'),
+  nexon('wallpaper', '46_media_src.png', 'arc', 'A glowing sphere in the dark', '暗处的发光球体'),
+  nexon('wallpaper', '47_media_src.png', 'places', 'Lightning over the road', '公路上空的闪电'),
+  nexon('wallpaper', '48_media_src.png', 'arc', 'Wasps overhead', '头顶的黄蜂'),
+
+  // Scenes from the Japanese site.
+  { from: 'https://sht-vod.dn.nexoncdn.co.kr/arcraiders/app-assets/img_main_feature_3_bg.D8PG3V86.jpg', source: NEXON + 'main', tag: 'places', en: 'The wooded trail', zh: '林间小径' },
+  { from: 'https://sht-vod.dn.nexoncdn.co.kr/arcraiders/app-assets/img_main_feature_4_bg.CEuDdGpY.jpg', source: NEXON + 'main', tag: 'raiders', en: 'In the workshop', zh: '工坊里的奇袭者' },
+  { from: 'https://sht-vod.dn.nexoncdn.co.kr/arcraiders/app-assets/img_main_world_3_bg.BX1u2rYy.jpg', source: NEXON + 'main', tag: 'places', en: 'Between the towers', zh: '双塔之间' },
+  { from: 'https://sht-vod.dn.nexoncdn.co.kr/arcraiders/static-assets/images/main/img_main_news_bg.jpg', source: NEXON + 'main', tag: 'places', en: 'Snow over the valley', zh: '白雪覆盖的山谷' },
+
+  // Embark media kit, Tech Test 2.
+  { from: drive('11ulF8FUHMjifod1duM1ejfTplbe30zn3'), source: KIT, tag: 'raiders', en: 'Through the doorway', zh: '门后的身影' },
+  { from: drive('1wqdeQH1ZWk2OJywlghatTPiPjHoYLx33'), source: KIT, tag: 'raiders', en: 'Firefight in the sand', zh: '沙地交火' },
+  { from: drive('1zCf43JDd6t_YknSyfjmKyVdB-baRNAZf'), source: KIT, tag: 'raiders', en: 'Outrunning the blast', zh: '冲出爆炸的火光' },
+  { from: drive('1QktaLpmIUEbCzWsSYHI6X63XZ_cQmeSi'), source: KIT, tag: 'arc', en: 'The courtyard from above', zh: '俯瞰庭院' },
+
+  // Nexon press releases.
+  release(543, '2026-10-08', '14847-543-06d357e71a8222ad89842c57d8e3e905-1920x1080.jpg', 'places', 'The broken span at Pendola Pass', '彭多拉山口的断桥'),
+  release(469, '2026-04-28', '14847-469-8ef5620e21ec4ad59c1cd4d566ed84b6-3840x2160.jpg', 'places', 'Riven Tides, the drained pool', '裂潮镇的干涸泳池'),
+  release(469, '2026-04-28', '14847-469-5a72fca8258587fd8cc566e5e4677485-3840x2160.jpg', 'places', 'Cargo cranes in the mist', '薄雾中的货运起重机'),
+  release(469, '2026-04-28', '14847-469-d3eb3671f8216108c319163fbcf8267f-3840x2160.jpg', 'places', 'Patrol over the sea wall', '海堤上空的巡逻队'),
+  release(445, '2026-02-24', '14847-445-20efd647f629ae6d238efeffa59cf4e8-1920x1080.jpg', 'places', 'A hurricane at the gate', '飓风中的关口'),
+  release(445, '2026-02-24', '14847-445-5ed516b1c40c5cc391775df7a76f9b8f-1920x1080.jpg', 'places', 'Wreckage in the mountain pass', '山口的残骸'),
+  release(436, '2026-01-27', '14847-436-46a9986e76cb3258bb98243a1136aebd-1920x1080.jpg', 'raiders', 'Showdown in the dust', '风沙中的对峙'),
+  release(436, '2026-01-27', '14847-436-505ccd5e55cb67a7fc5a6f90688f8c79-3840x2160.jpg', 'places', 'A flock in the sandstorm', '沙尘暴中的鸟群'),
+  release(431, '2025-12-16', '14847-431-99f953018677ae2dad13e49848f28dfd-3900x2194.jpg', 'places', 'Snow over the palms', '棕榈树上的积雪'),
+  release(431, '2025-12-16', '14847-431-977b3415c623a69fe35573dd811834b9-3900x2194.jpg', 'places', 'The snowbound metro', '雪中的地铁站'),
+  release(431, '2025-12-16', '14847-431-2947a96402a1b65bae6f097aa4957b06-3900x2194.jpg', 'places', 'The red rotunda', '雪中的红色圆楼'),
+  release(424, '2025-11-13', '14847-424-c340709d9ec37d3c103dd6861382d86f-3840x2160.jpg', 'places', 'Stella Montis engine hall', '星辰山引擎大厅'),
+
+  // Xbox Wire, PlayStation Blog and Embark’s Steam announcements.
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2026/05/ArcRaiders_ScreenShot_16x9_TurbineGameplay_01-c77774a0976e95f70026.jpg', source: XBOX_TURBINE, date: '2026-05-01', tag: 'arc', en: 'Turbine strike at sea', zh: '海面上的涡轮袭击' },
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2026/05/ArcRaiders_ScreenShot_16x9_TurbineGameplay_03-293f52a5bd7b887668ea.jpg', source: XBOX_TURBINE, date: '2026-05-01', tag: 'arc', en: 'Facing the Turbine', zh: '直面涡轮' },
+  steam('531003754000941828', '2026-04-28', '5cf5ef3ac34ec0791ced3b80c2280b8a63b509ed.jpg', 'arc', 'Turbines over the harbor', '港口上空的涡轮'),
+  steam('531003754000941828', '2026-04-28', '6261d9eefd96e20fab7221687b0c15b6ee70fe40.jpg', 'places', 'Riven Tides coastline', '裂潮镇海岸线'),
+  { from: 'https://blog.playstation.com/tachyon/2026/04/6d5dbde5237680f87e86735d71b918afc7bbeff6.png', source: 'https://blog.playstation.com/2026/04/27/arc-raiders-upgraded-ps5-pro-pssr-upscaling-available-april-28/', date: '2026-04-27', tag: 'places', en: 'Sunrise over the Rust Belt', zh: '锈带日出' },
+  steam('491585297311597426', '2025-12-16', '63e6a8af6e13d6c81ed21283f7f8c97b2b959b53.jpg', 'places', 'Snow on the power lines', '风雪中的输电线'),
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2025/10/ARC-Raiders_16-9_05-6937a5053bc2cd2b6d16.jpg', source: XBOX_LAUNCH, date: '2025-10-30', tag: 'arc', en: 'Patrol among the wrecks', zh: '残骸间的巡逻队' },
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2025/10/ARC-Raiders_16-9_06-603c0f8c4d2332f0de66.jpg', source: XBOX_LAUNCH, date: '2025-10-30', tag: 'places', en: 'The leaning tower', zh: '倾斜的高塔' },
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2025/10/ARC-Raiders_16-9_07-6e952e5106b285eecf60.jpg', source: XBOX_LAUNCH, date: '2025-10-30', tag: 'arc', en: 'Caught in the red beam', zh: '被红光锁定' },
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2025/10/ARC-Raiders_16-9_09-2693f8b51e598bb90016.jpg', source: XBOX_LAUNCH, date: '2025-10-30', tag: 'places', en: 'At the foot of the wreck', zh: '巨型残骸之下' },
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2025/10/ARC-Raiders_16-9_14-472c5b76fa38ed1f2a48.jpg', source: XBOX_LAUNCH, date: '2025-10-30', tag: 'raiders', en: 'Into the amber light', zh: '走向金色光芒' },
+  { from: 'https://xboxwire.thesourcemediaassets.com/sites/2/2025/10/ARC-Raiders_16-9_15-63caf70213c119c5984c.jpg', source: XBOX_LAUNCH, date: '2025-10-30', tag: 'places', en: 'Above the underground market', zh: '俯瞰地下集市' },
+  steam('6692998230497683651', '2024-08-20', '88fae76c17d283d8b8c39ce37f0e4a454a86d9f7.png', 'places', 'A clearing in the mist', '薄雾渐散'),
+  steam('6990193952045556101', '2023-05-16', 'ce9aa9737a07e06e88f4dbf60f8ab42f9ef4f234.jpg', 'raiders', 'Scouting at sunset', '日落时分的侦察'),
+  steam('3099036942813234683', '2021-12-10', '3779aec03c75fdfc458f9f85800d1c99244920bc.jpg', 'arc', 'Searchlights in the night', '夜色中的探照灯'),
+
+  // ARC Raiders news.
+  { media: '8d8a3d75-2e0d-ArcRaiders_ScreenShot_16x9-Snowblind.jpg', post: 'live-update-2-9-0', date: '2026-12-08', tag: 'places', en: 'Snowblind', zh: '雪盲' },
+  { media: '24cc1136-7c46-ARCRaiders_FlickeringFlamesRewardPass_Screenshot_00.png', post: 'live-update-2-9-0', date: '2026-12-08', tag: 'key', en: 'Flickering Flames reward pass', zh: '摇曳火光奖励通行证' },
+  { media: '13d788ae-c9ec-ArcRaiders_ScreenShot_16x9.jpg', post: 'pve-returns-as-map-condition', date: '2026-11-30', tag: 'raiders', en: 'Under fire in Buried City', zh: '掩埋废城遇袭' },
+  { media: '9fd23080-d878-ArcRaiders_ScreenShot_Ceasefire_16x9.jpg', post: 'pve-returns-as-map-condition', date: '2026-11-30', tag: 'raiders', en: 'Ceasefire', zh: '停火' },
+  { media: '2805571e-402c-ArcRaiders_ScreenShot_16x9_Contradasl.jpg', post: 'who-are-the-contradas-of-toledo', date: '2026-10-29', tag: 'places', en: 'A message from Toledo', zh: '托雷多的留言' },
+  { media: 'fd0f24d7-7d19-ArcRaiders_SoMe_ScreenShot_16x9-Soul\'sOffering_03 (1).jpg', post: 'live-update-2-3-0', date: '2026-10-27', tag: 'objects', en: 'Soul’s Offering, the mask', zh: '灵魂祭品：面具' },
+  { media: 'e856d960-0278-ArcRaiders_SoMe_ScreenShot_16x9-Soul\'sOffering_02 (1).jpg', post: 'live-update-2-3-0', date: '2026-10-27', tag: 'objects', en: 'Soul’s Offering, candlelight', zh: '灵魂祭品：烛光' },
+  { media: '37a5d474-7dfd-ArcRaiders_SoMe_ScreenShot_16x9-Soul\'sOffering_01 (1).jpg', post: 'live-update-2-3-0', date: '2026-10-27', tag: 'objects', en: 'Soul’s Offering, the helmet', zh: '灵魂祭品：头盔' },
+  { media: 'c32ec8ed-08fa-ArcRaiders_ScreenShot_FrozenTrailConceptArt_16x9_07_500kb.jpg', post: 'frozen-trail-2-0-update', date: '2026-10-08', tag: 'places', en: 'Frozen Trail concept art, the passage', zh: '霜痕小径概念图：通道' },
+  { media: 'f15dc203-2369-ArcRaiders_ScreenShot_FrozenTrailConceptArt_16x9_10_500kb.jpg', post: 'frozen-trail-2-0-update', date: '2026-10-08', tag: 'places', en: 'Frozen Trail concept art, supply drop', zh: '霜痕小径概念图：物资空投' },
+  { media: '5eb8a501-8511-ArcRaiders_ScreenShot_WeaponStencils_16x9.jpg', post: 'frozen-trail-2-0-update', date: '2026-10-08', tag: 'objects', en: 'Weapon stencils', zh: '武器贴花' },
+  { media: '6b60ee9e-b912-ArcRaiders_ScreenShot_16x9_HighGainAntenna.jpg', post: 'patch-notes-1-22-0', date: '2026-03-31', tag: 'objects', en: 'High-gain antenna', zh: '高增益天线' },
+  { media: '8c78c576-d103-ArcRaiders_ScreenShot_16x9_Flashpoint-Assessor.jpg', post: 'flashpoint-content-update', date: '2026-03-30', tag: 'arc', en: 'The ARC Assessor', zh: 'ARC评估者' },
+  { media: 'e206f517-9bd2-ArcRaiders-ShroudedSky_WeatherMonitoringProject_2.jpg', post: 'shrouded-sky-patch-notes-1-17-0', date: '2026-02-24', tag: 'objects', en: 'Weather station, solar panel', zh: '气象站的太阳能板' },
+  { media: '20937ded-245f-ArcRaiders-ShroudedSky_Debris.jpg', post: 'surviving-the-hurricane-map-condition', date: '2026-02-19', tag: 'places', en: 'Debris in the hurricane', zh: '飓风中的残骸' },
+  { media: '5603669a-d9c4-ArcRaiders_ScreenShot_Master_16_9_SharedWatch-500kb.jpg', post: 'patch-notes-1-15-0', date: '2026-02-10', tag: 'raiders', en: 'Shared Watch', zh: '并肩守望' },
+  { media: '34d9aa74-392b-ARCRaiders_Blog_Expedition2_16x9.jpg', post: 'second-expedition-rewards-and-requirements', date: '2026-02-05', tag: 'objects', en: 'Preparing the expedition caravan', zh: '整备远征车队' },
+  { media: 'aca3d5ee-9414-ArcRaiders_Screenshot_Winter-Tips_2_16-9.jpg', post: 'winter-condition-dev-top-tips', date: '2025-12-20', tag: 'places', en: 'Snow over the watchtower', zh: '雪中的瞭望塔' },
+  { media: '1c9561f3-252e-ArcRaiders_Screenshot_Spaceport-500kb.jpg', post: 'cold-snap-patch-notes', date: '2025-12-16', tag: 'places', en: 'Spaceport in a blizzard', zh: '暴风雪中的太空港' },
+  { media: '6dd3b5bb-76bd-ARCRaiders_ECPNewsBlog-Celeste.png', post: 'creator-program', date: '2025-10-10', tag: 'traders', en: 'Celeste at the workbench', zh: '工作台前的塞莱斯特' },
 
   { media: '0f0364ca-a160-ArcRaiders_ScreenShot_16x9_TrialsS06_02_4K.jpg', post: 'trials-season-6', date: '2026-10-12', tag: 'raiders', en: 'Trials Season 6 outfit', zh: '试炼第 6 赛季外观' },
   { media: '229ce844-bff1-ArcRaiders_ScreenShot_16x9_Frigate.jpg', post: 'frozen-trail-is-live', date: '2026-10-08', tag: 'arc', en: 'ARC Frigate', zh: 'ARC护卫者' },
@@ -179,7 +318,7 @@ async function main() {
       const input = await get(a.media ? full : a.from);
       let file = input;
       if (!a.media) {
-        // JPEGs are kept as they are; the media kit's PNGs (13–15 MB) become JPEG.
+        // Keep JPEGs as they are and convert PNGs without changing resolution.
         const meta = await sharp(input).metadata();
         if (meta.format !== 'jpeg') file = await sharp(input).flatten({ background: '#130918' }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
         fs.writeFileSync(path.join(ROOT, full), file);
@@ -222,10 +361,10 @@ async function main() {
 
   fs.writeFileSync(
     OUT,
-    `// Generated by scripts/fetch-gallery.mjs from arcraiders.com and Embark's media kit. Do not edit.\nwindow.ARC_GALLERY = ${JSON.stringify(pictures, null, 1)};\n`
+    `// Generated by scripts/fetch-gallery.mjs from official ARC Raiders artwork. Do not edit.\nwindow.ARC_GALLERY = ${JSON.stringify(pictures, null, 1)};\n`
   );
   const fourK = pictures.filter((p) => p.w >= 3840 || p.h >= 3840).length;
-  console.log(`Gallery: ${pictures.length} pictures (${fourK} at 4K), ${fetched} downloaded${removed ? `, ${removed} old files removed` : ''}.`);
+  console.log(`Gallery: ${pictures.length} pictures (${fourK} at 4K or higher), ${fetched} downloaded${removed ? `, ${removed} old files removed` : ''}.`);
 }
 
 main().catch((err) => {
