@@ -9,6 +9,10 @@ on:
         description: Commit new gallery artwork to main
         type: boolean
         default: false
+      check_vision:
+        description: Also verify DeepSeek on a known landscape and store banner (metered)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - '.github/workflows/gallery-sync.yml'
@@ -38,10 +42,18 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --test scripts/gallery*.test.mjs
 
+      - name: Verify the gallery rebuild without using the paid API
+        if: github.ref != 'refs/heads/main'
+        run: |
+          node scripts/fetch-gallery.mjs
+          git diff --exit-code -- content/gallery.js
+
       - name: Check official sources and review new images
+        if: github.ref == 'refs/heads/main'
         run: node scripts/sync-gallery.mjs
         env:
-          CHECK_VISION: ${{ github.event_name == 'pull_request' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          CHECK_VISION: ${{ inputs.check_vision }}
 
       - name: Build the site if the gallery changed
         run: |

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import sharp from 'sharp';
-import { selection } from './gallery-review.mjs';
+import { review, selection } from './gallery-review.mjs';
 import { selectImages } from './sync-gallery.mjs';
 
 const image = (id) => fs.readFileSync(new URL(`../content/gallery-full/${id}.jpg`, import.meta.url));
@@ -89,4 +89,23 @@ test('require an unambiguous decision, a known subject and safe bilingual titles
   assert.equal(selection({ ...yes, eligible: false }), null);
   for (const invalid of [{ tag: 'gameplay' }, { en: '<img>' }, { zh: 'TBD' }, { eligible: 'yes' }])
     assert.throws(() => selection({ ...yes, ...invalid }));
+});
+
+test('a blank or truncated DeepSeek response must be retried without saving a decision', async (t) => {
+  const key = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = 'test';
+  t.after(() => {
+    if (key === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = key;
+  });
+  const replies = [
+    { finish_reason: 'stop', message: { content: ' ' } },
+    { finish_reason: 'length', message: { content: '{"eligible":false}' } },
+    { finish_reason: 'stop', message: { content: '{"eligible":false}' } },
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ choices: [replies.shift()] }));
+  const check = () => review(Buffer.from('test'), 'Test');
+  await assert.rejects(check(), /Incomplete/);
+  await assert.rejects(check(), /Incomplete/);
+  assert.equal(await check(), null);
 });

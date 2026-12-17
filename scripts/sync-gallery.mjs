@@ -53,6 +53,7 @@ export async function selectImages(state, candidates, { download = get, judge = 
   const pending = [];
   let failures = 0;
   let reviewFailures = 0;
+  let reviewed = 0;
   for (const row of candidates) {
     const { url, title } = row;
     const feature = url.startsWith('https://assets.arcraiders.com/static/features/');
@@ -104,11 +105,13 @@ export async function selectImages(state, candidates, { download = get, judge = 
     let result;
     try {
       result = await judge(jpeg, title);
+      reviewed++;
     } catch (err) {
       reviewFailures++;
       console.warn(`::warning::Cannot review ${url}. Will retry. ${err.message.slice(0, 200)}`);
       continue;
     }
+    hashes.add(sha256);
     if (!result) {
       console.log('Excluded by visual review:', url);
       remember();
@@ -119,18 +122,17 @@ export async function selectImages(state, candidates, { download = get, judge = 
     accepted.push({ id, from: url, source, date, sha256, ...result });
     if (row.feature) remember();
     originals.set(id, file);
-    hashes.add(sha256);
     prints.push(print);
     console.log('Selected:', result.en, result.zh, source);
   }
   if (failures) console.warn(`${failures} image(s) will be retried`);
-  if (reviewFailures && !accepted.length) throw new Error('Visual review failed, no new artwork published');
+  if (reviewFailures && !reviewed) throw new Error('Visual review failed, no new artwork published');
   return { state: { entries: [...accepted, ...state.entries], home, ignored: [...ignored].sort() }, originals };
 }
 
 async function main() {
   if (process.env.CHECK_VISION === 'true') {
-    // Exercise the real model on a pull request even when no new art is out.
+    // Optional, manually requested check of the paid API on existing examples.
     const scene = await sharp(path.join(ROOT, 'content/gallery-img/the-ring-at-sunset.webp')).jpeg().toBuffer();
     const title = await review(scene, 'ARC Raiders');
     if (!title) throw new Error('Visual review failed to recognize a gallery landscape');

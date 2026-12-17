@@ -39,7 +39,7 @@ vendor/arcraiders-data   上游游戏数据（git 子模块，停在 1.42；ARC�
 
 需要两项仓库设置：
 
-- Settings → Secrets and variables → Actions 中添加 `DEEPSEEK_API_KEY`（公告翻译用；没有时公告只有英文）；
+- Settings → Secrets and variables → Actions 中添加 `DEEPSEEK_API_KEY`（公告翻译和图库选图共用，缺少时公告只有英文，图库不收录新图）；
 - Settings → Actions → General 中勾选 "Allow GitHub Actions to create and approve pull requests"。
 
 在 `main` 以外的分支手动运行公告同步只算测试：不提交到 `main`，结果作为构件上传。
@@ -52,7 +52,7 @@ node scripts/fetch-skill-tree.mjs        # 技能树
 node scripts/build-data.mjs              # 游戏数据，先 git submodule update --init
 TRANSLATE_API_KEY=… npm run news         # 公告，先 npm install
 python3 scripts/fetch-store-skin.py      # 首页外观（只手动更新），先 pip install onnxruntime numpy pillow；--image 换成指定图片
-node scripts/sync-gallery.mjs            # 检查新图，先 npm install 并启动 Ollama
+node scripts/sync-gallery.mjs            # 检查新图，先 npm install 并设置 DEEPSEEK_API_KEY
 node scripts/fetch-gallery.mjs           # 根据已选条目重建图库，无需模型
 node scripts/fetch-map-conditions.mjs    # 地图条件
 node scripts/fetch-map-markers.mjs       # 互动地图标记
@@ -60,9 +60,9 @@ node scripts/fetch-map-markers.mjs       # 互动地图标记
 
 ### 图库选图与去重
 
-[Gallery sync](.github/workflows/gallery-sync.yml) 每小时检查官网公告与首页、Embark 媒体资料包、Steam 官方公告、Nexon 主视觉、壁纸和新闻稿。GitHub Actions 手动运行时默认只预览，只有在 `main` 勾选 `publish` 才会提交。定时任务自动提交，托管平台随后更新网站。某个来源访问失败时，其余来源继续检查。
+[Gallery sync](.github/workflows/gallery-sync.yml) 每小时检查官网公告与首页、Embark 媒体资料包、Steam 官方公告、Nexon 主视觉、壁纸和新闻稿。仅在 `main` 检查线上来源与调用模型。手动运行默认只预览，勾选 `publish` 才会提交。定时任务自动提交，托管平台随后更新网站。某个来源访问失败时，其余来源继续检查。
 
-脚本先核对网址、文件哈希与现有图片的构图，过滤改尺寸、轻度裁切、重新压缩和加页脚的重复图。同批次保留分辨率较高的版本。仅在有候选图时，任务才在 GitHub 运行器上启动 Ollama，由 Qwen3-VL 筛选并生成中英文标题，无需付费 API。本地运行前执行 `ollama pull qwen3-vl:4b-instruct`。选图侧重有明确构图的场景、人物、机械、静物和主视觉，排除普通游戏截图、界面、促销卡片、信息图和判断不确定的图片。
+脚本先核对网址、文件哈希与现有图片的构图，过滤改尺寸、轻度裁切、重新压缩和加页脚的重复图。同批次保留分辨率较高的版本。定时任务只把通过初筛的新图缩略图发送给 [DeepSeek Flash](https://api-docs.deepseek.com/guides/vision/) 选图并生成中英文标题，按 API 用量计费。手动勾选 `check_vision` 时，还会用已有的风景图和商店横幅验证模型。选图侧重有明确构图的场景、人物、机械、静物和主视觉，排除普通游戏截图、界面、促销卡片、信息图和判断不确定的图片。
 
 原有手选条目在 `scripts/fetch-gallery.mjs` 中。新图和检查记录保存在 `content/gallery-sync.json`，不会随网站发布。修改自动添加的标题或分类时，编辑 `entries` 并重新运行 `node scripts/fetch-gallery.mjs`。要重审被跳过的图片，从 `ignored` 移除原图网址。首页会复用原图网址，脚本每次都会核对 `home` 中的文件哈希。
 
@@ -97,7 +97,7 @@ node scripts/fetch-map-markers.mjs       # 互动地图标记
 - **图库**：[ARC Raiders 官网](https://arcraiders.com)、[Embark 媒体资料包](https://www.embark-studios.com/press)、[Nexon 图库](https://arcraiders.nexon.com/ja-JP/media?category=keyart)与新闻稿、[Steam 公告](https://store.steampowered.com/news/app/1808500)、Xbox Wire 和 PlayStation Blog。每张图片均附出处，版权归 Embark Studios AB
 - **物品攻略**：综合 [arcraiders.wiki](https://arcraiders.wiki) 社区 wiki 与 Dexerto、KeenGamer、Nerdschalk、Destructoid 等攻略站点的玩家经验改写，每条攻略下列出参考网页
 - **中文译名**：ARC Raiders 简中客户端
-- **公告翻译**：[DeepSeek](https://www.deepseek.com)
+- **公告翻译和图库选图**：[DeepSeek](https://www.deepseek.com)
 - **首页抠图**：[BiRefNet](https://github.com/ZhengPeng7/BiRefNet)（MIT），模型文件来自 [rembg](https://github.com/danielgatis/rembg)
 - **地图组件**：[Leaflet](https://leafletjs.com) 1.9.4（BSD-2）
 - **字体**：[Jost](https://github.com/indestructible-type/Jost)（SIL OFL 1.1）
