@@ -26,7 +26,13 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    steps:
+    outputs:
+      result: ${{ steps.fetch.outputs.result }}
+    steps: &sync-steps
+      - name: Wait before retrying the official site
+        if: github.job == 'retry'
+        run: sleep 60
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -35,9 +41,11 @@ jobs:
 
       # Uses only Node's standard library, so no npm install.
       - name: Check the official schedule
+        id: fetch
         run: node scripts/fetch-map-conditions.mjs
 
       - name: Commit to main when it changed
+        if: steps.fetch.outputs.result == 'ready'
         run: |
           git add content/map-conditions.js assets/img/game/conditions
           if git diff --cached --quiet; then
@@ -53,3 +61,10 @@ jobs:
             sleep 10
           done
           exit 1
+
+  retry:
+    needs: sync
+    if: needs.sync.outputs.result == 'retry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps: *sync-steps

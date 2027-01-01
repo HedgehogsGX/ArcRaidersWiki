@@ -33,7 +33,13 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    steps:
+    outputs:
+      result: ${{ steps.fetch.outputs.result }}
+    steps: &sync-steps
+      - name: Wait before retrying the official site
+        if: github.job == 'retry'
+        run: sleep 60
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -44,6 +50,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
 
       - name: Fetch and translate
+        id: fetch
         run: node scripts/fetch-news.mjs
         env:
           TRANSLATE_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
@@ -51,7 +58,7 @@ jobs:
           TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL }}
 
       - name: Upload the result of a test run
-        if: github.ref != 'refs/heads/main'
+        if: steps.fetch.outputs.result == 'ready' && github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: news-sync
@@ -60,7 +67,7 @@ jobs:
             content/news-zh.json
 
       - name: Commit to main when it changed
-        if: github.ref == 'refs/heads/main'
+        if: steps.fetch.outputs.result == 'ready' && github.ref == 'refs/heads/main'
         run: |
           git add content/news.js content/news-zh.json content/news-img
           if git diff --cached --quiet; then
@@ -76,3 +83,10 @@ jobs:
             sleep 10
           done
           exit 1
+
+  retry:
+    needs: sync
+    if: needs.sync.outputs.result == 'retry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps: *sync-steps
