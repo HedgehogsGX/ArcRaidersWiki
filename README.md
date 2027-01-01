@@ -32,7 +32,7 @@ vendor/arcraiders-data   上游游戏数据（git 子模块，停在 1.42；ARC�
 | 内容 | 来源 | 频率 | 上线方式 |
 |---|---|---|---|
 | 地图条件 | arcraiders.com 地图条件页 | 每小时 | 直接提交到 `main` |
-| 官方公告与中文翻译 | arcraiders.com 公告页 | 每天 | 直接提交到 `main` |
+| 官方公告与中文翻译 | arcraiders.com 公告页 | 每 30 分钟 | 直接提交到 `main` |
 | 官方图库 | ARC Raiders 官网、Embark 媒体资料包、Steam、Nexon 图库与新闻稿 | 每小时 | 直接提交到 `main` |
 | 互动地图标记 | MetaForge | 每周一 | 开 "Sync map markers" PR |
 | 物品、任务、工坊、计划、技能树 | arctracker.io API、Raider Tools | 每天 | 开 "Sync game data" PR |
@@ -41,6 +41,8 @@ vendor/arcraiders-data   上游游戏数据（git 子模块，停在 1.42；ARC�
 
 - Settings → Secrets and variables → Actions 中添加 `DEEPSEEK_API_KEY`（公告翻译和图库选图共用，缺少时公告只有英文，图库不收录新图）；
 - Settings → Actions → General 中勾选 "Allow GitHub Actions to create and approve pull requests"。
+
+公告列表、文章或地图条件页连续返回 HTTP 403 时，工作流会在新任务中等 60 秒再试一次。若仍然只收到 403，定时同步会保留已发布的数据，在运行摘要中记录跳过原因，不触发失败通知。手动运行遇到持续的 403 仍会报错。
 
 在 `main` 以外的分支手动运行公告同步只算测试：不提交到 `main`，结果作为构件上传。
 

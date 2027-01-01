@@ -26,9 +26,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { SITE, getOfficial, runSync } from './official-site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = 'https://arcraiders.com';
 const SOURCE = `${SITE}/map-conditions`;
 const OUT = path.join(ROOT, 'content/map-conditions.js');
 const ICONS = 'assets/img/game/conditions';
@@ -76,18 +76,7 @@ const SEEN_BEFORE = {
   'uncovered-caches': ['buried_city', 'dam_battlegrounds', 'riven_tides', 'the_blue_gate', 'the_spaceport'],
 };
 
-async function get(url, tries = 3) {
-  for (let i = 1; ; i++) {
-    try {
-      const res = await fetch(url, { headers: { 'user-agent': 'ArcRaidersWiki map conditions sync (+https://github.com/HedgehogsGX/ArcRaidersWiki)' } });
-      if (!res.ok) throw new Error(`${res.status} ${url}`);
-      return await res.text();
-    } catch (err) {
-      if (i >= tries) throw err;
-      await new Promise((r) => setTimeout(r, 1500 * i));
-    }
-  }
-}
+const get = (url) => getOfficial(url, 'map conditions');
 
 // ---- parsing ---------------------------------------------------------------
 
@@ -306,9 +295,4 @@ async function main() {
 
 export { parseSchedule, build, reasonToWrite };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((err) => {
-    console.error(err.message);
-    process.exit(1);
-  });
-}
+if (process.argv[1] === fileURLToPath(import.meta.url)) await runSync(main);
